@@ -207,6 +207,11 @@ const tr: Record<string, string> = {
   Uptime: "Çalışma süresi",
   Services: "Servisler",
   "New app": "Yeni uygulama",
+  "Adopt existing service": "Çalışan servisi ekle",
+  Adopt: "Ekle",
+  Service: "Servis",
+  "Show a systemd service that already runs (any language) here: status, logs, memory and restart. pano never changes or removes the service itself.":
+    "Zaten çalışan bir systemd servisini (her dilde) burada göster: durum, günlük, bellek ve yeniden başlatma. pano servisin kendisini asla değiştirmez ya da silmez.",
   Name: "Ad",
   Domains: "Alan adları",
   Runtime: "Ortam",

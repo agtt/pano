@@ -297,6 +297,23 @@ export function appHost(a: Pick<AppRow, "domains" | "processes">): string {
 }
 
 /** The app page's header: name, state, where it answers, and Deploy / Rollback / Open. */
+/** Registers a service that already runs (any language) as an external app: status, logs, restart. */
+export function AdoptCard({ csrf }: { csrf: string }) {
+  return (
+    <Card title={t("Adopt existing service")}>
+      <p class="muted">{t("Show a systemd service that already runs (any language) here: status, logs, memory and restart. pano never changes or removes the service itself.")}</p>
+      <form method="post" action="/apps/adopt" class="grid-form">
+        <Csrf token={csrf} />
+        <Field label="Name" name="name" required placeholder="my-api" hint="3-24: a-z 0-9 -" />
+        <Field label="Service" name="unit" required placeholder="my-api.service" />
+        <Field label="Port" name="port" placeholder="3200" hint="127.0.0.1, optional" />
+        <Field label="Authenticator code" name="otp" autocomplete="one-time-code" required />
+        <button class="btn primary">{t("Adopt")}</button>
+      </form>
+    </Card>
+  );
+}
+
 export function AppHead({ app: a, csrf }: { app: AppRow; csrf: string }) {
   const managed = a.kind === "managed";
   const host = appHost(a);

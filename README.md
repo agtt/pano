@@ -149,7 +149,7 @@ and TLS keys through a symlink, root sets `PANO_EDGE_FOLLOW_LINKS=1` in `/etc/pa
    OpenLiteSpeed can be stopped.
 6. After a few quiet days: `systemctl disable --now lscpd fastapi_ssh_server` (see Security).
 
-Running Node apps (PM2, systemd) are imported as *external* apps first (status, logs, restart). To let pano build and
+Running Node apps (PM2, systemd) are imported as *external* apps first (status, logs, restart). Any other running systemd service (a Rust or Go binary, say) can be registered the same way from *New app → Adopt existing service* (RPC `apps.adopt`): pano shows its status, memory and logs and can restart it, but never changes the unit, and removing the app from pano never stops, disables or deletes it. To let pano build and
 deploy them, create a managed app from the same repository; a monorepo such as several Next.js apps plus a worker
 becomes one app with several processes.
 

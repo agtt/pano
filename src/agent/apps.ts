@@ -199,6 +199,39 @@ export async function deleteApp(name: string, actor: string, removeFiles: boolea
   audit(actor, "app.delete", { name, removeFiles });
 }
 
+// ---- adopting a running service -------------------------------------------------
+
+/** A systemd service unit name: starts with a letter or digit (never an option), no path, no template without an instance. */
+const ADOPT_UNIT = /^[a-zA-Z0-9][a-zA-Z0-9@._-]{0,200}\.service$/;
+
+/** Whether systemd knows the unit (read-only `systemctl show`). */
+async function unitLoaded(unit: string): Promise<boolean> {
+  const r = await run(["systemctl", "show", "--property=LoadState", "--value", "--", unit], { check: false });
+  return r.stdout.trim() === "loaded";
+}
+
+/**
+ * Registers a systemd service that already runs (any language) as an external app: pano shows its status,
+ * memory and logs and can restart it. It writes pano's own state only; the unit is never changed, and
+ * deleting the app later never stops, disables or removes it. No domain or edge route is created.
+ */
+export async function adoptApp(input: { name: unknown; unit: unknown; upstream?: unknown }, actor: string, exists: (unit: string) => Promise<boolean> = unitLoaded) {
+  const name = v.appName(input.name);
+  if (apps.get(name)) throw new Error(`an app named ${name} already exists`);
+  const unit = String(input.unit ?? "").trim();
+  if (!ADOPT_UNIT.test(unit) || /@\.service$/.test(unit)) throw new Error("unit: a service name such as my-api.service");
+  if (unit.startsWith("pano-")) throw new Error("pano's own services cannot be adopted");
+  const up = String(input.upstream ?? "").trim();
+  const m = /^127\.0\.0\.1:(\d{1,5})$/.exec(up);
+  if (up && (!m || Number(m[1]) < 1 || Number(m[1]) > 65535)) throw new Error("upstream: 127.0.0.1:<port> or empty");
+  const taken = apps.list().find((a) => a.external_unit === unit);
+  if (taken) throw new Error(`${unit} is already app ${taken.name}`);
+  if (!(await exists(unit))) throw new Error(`no such service on this server: ${unit}`);
+  apps.insert({ name, kind: "external", external_unit: unit, upstream: up, domains: [] });
+  audit(actor, "apps.adopt", { name, unit, upstream: up });
+  return apps.get(name)!;
+}
+
 /** Stops and removes the units of a managed app (or preview) and, optionally, its home and system user. */
 export async function teardownUnits(name: string, removeFiles: boolean) {
   for (const file of await unitFiles(name)) {

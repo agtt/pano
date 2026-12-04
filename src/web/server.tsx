@@ -16,7 +16,7 @@ import { parseRange } from "./views/charts.tsx";
 import { assets } from "./assets.ts";
 import { AndroidDetail, AndroidPage, type AndroidBuildRow, type AndroidDetailView, type AndroidStatusView } from "./views/android.tsx";
 import { RunnerPage, type RunnerView } from "./views/runner.tsx";
-import { AppDetail, AppForm, AppHead, GitPage, type AppRow, type RepoOption } from "./views/apps.tsx";
+import { AdoptCard, AppDetail, AppForm, AppHead, GitPage, type AppRow, type RepoOption } from "./views/apps.tsx";
 import { ContainerDetail, ContainerForm, ContainersPage } from "./views/containers.tsx";
 import { Dashboard, type DashData } from "./views/dashboard.tsx";
 import { ProjectDetail, ProjectsPage, type Proj } from "./views/projects.tsx";
@@ -309,7 +309,10 @@ export function createWebApp() {
   app.get("/apps", (c) => c.redirect("/projects"));
   app.get("/apps/new", async (c) => {
     const [runtimes, repos] = await Promise.all([runtimeList(), call<RepoOption[]>("github.repos").catch(() => [])]);
-    return page(c, t("New app"), <Card><AppForm csrf={c.get("s").csrf} runtimes={runtimes} repos={repos} action="/apps" submit="Create" /></Card>);
+    return page(c, t("New app"), <>
+      <Card><AppForm csrf={c.get("s").csrf} runtimes={runtimes} repos={repos} action="/apps" submit="Create" /></Card>
+      <AdoptCard csrf={c.get("s").csrf} />
+    </>);
   });
 
   // ---- git connections
@@ -442,6 +445,12 @@ export function createWebApp() {
 
   app.post("/apps", act("/apps/new", async (c, f) => {
     const a = await call("apps.create", appParams(f), actor(c));
+    return `/apps/${a.name}`;
+  }));
+  app.post("/apps/adopt", act("/apps/new", async (c, f) => {
+    needOtp(c, f.otp);
+    const port = String(f.port ?? "").trim();
+    const a = await call("apps.adopt", { name: f.name, unit: f.unit, upstream: port ? `127.0.0.1:${port}` : "" }, actor(c));
     return `/apps/${a.name}`;
   }));
   app.get("/apps/:name", (c) => appPage(c, c.req.param("name")));

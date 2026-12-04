@@ -65,6 +65,8 @@ const SENSITIVE = new Set([
   // A new app picks its code, domains and shared variables at once (the same fields apps.update guards).
   "apps.create", "sites.createPhp", "containers.install", "containers.save", "containers.env.reveal", "sites.save", "backup.job.add", "vpn.enable", "edge.install", "edge.settings",
   "realtime.install", "turn.install", "turn.tls", "import.apply", "import.cpanel.apply", "db.grant",
+  // Registers a running service (read-only: status, logs, restart), like import.apply: the trusted window covers it.
+  "apps.adopt",
   // Who can sign in (listing is read-only and holds no secrets, so it needs no code).
   "admins.add", "admins.remove", "admins.reset",
   "firewall.enable", "firewall.disable", "firewall.ports", "cloudflare.lock",
@@ -266,6 +268,7 @@ export const methods: Record<string, Handler> = {
     backup.ensureJob("app", created.name, actor);
     return hideSecret(created);
   },
+  "apps.adopt": async (p, actor) => hideSecret(await appsOps.adoptApp({ name: p.name, unit: p.unit, upstream: p.upstream }, actor)),
   "apps.update": async (p, actor) => {
     const input = appsOps.validateAppInput(p);
     await appsOps.checkSchedules(input.crons);
